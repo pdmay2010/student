@@ -1,0 +1,10 @@
+/target/
+/data/
+/src/main/resources/static/
+/.idea/
+/frontend/node_modules/
+/frontend/.angular/
+/frontend/dist/
+/frontend/coverage/
+.env
+*.log

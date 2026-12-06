@@ -1,0 +1,190 @@
+<header class="site-header">
+  <div class="header-content">
+    <div class="brand-mark" aria-hidden="true">S</div>
+    <div>
+      <p class="eyebrow">SPRING BOOT + ANGULAR</p>
+      <h1>Student Directory</h1>
+    </div>
+    <span class="header-badge">CRUD learning project</span>
+  </div>
+</header>
+
+<main class="page-content">
+  <section class="intro">
+    <div>
+      <p class="eyebrow">STUDENT RECORDS</p>
+      <h2>Manage students</h2>
+      <p class="intro-copy">
+        Enter student details, then follow the request from this Angular page to the Spring service and database.
+      </p>
+    </div>
+    <div class="record-count">
+      <span class="count-number">{{ students.length }}</span>
+      <span class="count-label">students</span>
+    </div>
+  </section>
+
+  @if (message) {
+    <div class="notice success" role="status">{{ message }}</div>
+  }
+  @if (errorMessage) {
+    <div class="notice error" role="alert">{{ errorMessage }}</div>
+  }
+
+  <div class="content-grid">
+    <section class="card form-card">
+      <div class="card-heading">
+        <div>
+          <p class="eyebrow">{{ editingId === null ? 'NEW RECORD' : 'EDIT RECORD' }}</p>
+          <h3>{{ editingId === null ? 'Add a student' : 'Update student' }}</h3>
+        </div>
+        @if (editingId !== null) {
+          <span class="edit-badge">Editing #{{ editingId }}</span>
+        }
+      </div>
+
+      <form #studentForm="ngForm" (ngSubmit)="saveStudent(studentForm)" novalidate>
+        <div class="field">
+          <label for="studentNumber">Student number</label>
+          <input
+            id="studentNumber"
+            name="studentNumber"
+            type="text"
+            placeholder="e.g. STU-1001"
+            [(ngModel)]="formModel.studentNumber"
+            #studentNumber="ngModel"
+            required
+            maxlength="30"
+          >
+          @if (studentNumber.invalid && (studentNumber.touched || studentForm.submitted)) {
+            <small class="field-error">Enter a student number (30 characters or fewer).</small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="name">Student name</label>
+          <input
+            id="name"
+            name="name"
+            type="text"
+            placeholder="e.g. Alex Morgan"
+            [(ngModel)]="formModel.name"
+            #name="ngModel"
+            required
+            maxlength="100"
+          >
+          @if (name.invalid && (name.touched || studentForm.submitted)) {
+            <small class="field-error">Enter a student name (100 characters or fewer).</small>
+          }
+        </div>
+
+        <div class="field">
+          <label for="age">Age</label>
+          <input
+            id="age"
+            name="age"
+            type="number"
+            placeholder="e.g. 20"
+            [(ngModel)]="formModel.age"
+            #age="ngModel"
+            required
+            min="1"
+            max="120"
+          >
+          @if (age.invalid && (age.touched || studentForm.submitted)) {
+            <small class="field-error">Enter an age from 1 to 120.</small>
+          }
+        </div>
+
+        <div class="form-actions">
+          <button class="button primary" type="submit" [disabled]="saving">
+            {{ saving ? 'Saving...' : editingId === null ? 'Add student' : 'Save changes' }}
+          </button>
+          @if (editingId !== null) {
+            <button class="button secondary" type="button" (click)="cancelEdit(studentForm)">
+              Cancel
+            </button>
+          }
+        </div>
+      </form>
+
+      <div class="learning-note">
+        <strong>Angular binding</strong>
+        <code>[(ngModel)]</code> keeps each input synchronized with <code>formModel</code>.
+        On submit, the component calls <code>StudentService</code>.
+      </div>
+    </section>
+
+    <section class="card list-card">
+      <div class="card-heading list-heading">
+        <div>
+          <p class="eyebrow">DATABASE RESULTS</p>
+          <h3>Students</h3>
+        </div>
+        <button class="button secondary refresh-button" type="button" (click)="loadStudents()" [disabled]="loading">
+          {{ loading ? 'Loading...' : 'Refresh' }}
+        </button>
+      </div>
+
+      @if (loading && students.length === 0) {
+        <div class="empty-state">Loading student records...</div>
+      } @else if (students.length === 0) {
+        <div class="empty-state">
+          <span class="empty-icon" aria-hidden="true">＋</span>
+          <strong>No students yet</strong>
+          <span>Add the first student using the form.</span>
+        </div>
+      } @else {
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Student</th>
+                <th>Number</th>
+                <th>Age</th>
+                <th><span class="visually-hidden">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (student of students; track student.id) {
+                <tr>
+                  <td>
+                    <div class="student-cell">
+                      <span class="avatar">{{ student.name.charAt(0).toUpperCase() }}</span>
+                      <span class="student-name">{{ student.name }}</span>
+                    </div>
+                  </td>
+                  <td><span class="student-number">{{ student.studentNumber }}</span></td>
+                  <td>{{ student.age }}</td>
+                  <td>
+                    <div class="row-actions">
+                      <button class="icon-button" type="button" (click)="editStudent(student)" [attr.aria-label]="'Edit ' + student.name">
+                        Edit
+                      </button>
+                      <button
+                        class="icon-button delete-button"
+                        type="button"
+                        (click)="deleteStudent(student)"
+                        [disabled]="deletingId === student.id"
+                        [attr.aria-label]="'Delete ' + student.name"
+                      >
+                        {{ deletingId === student.id ? 'Deleting...' : 'Delete' }}
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+        <p class="table-footer">Showing {{ students.length }} student{{ students.length === 1 ? '' : 's' }}</p>
+      }
+
+      <div class="learning-note service-note">
+        <strong>Angular service</strong>
+        <code>StudentService</code> sends HTTP requests to <code>/api/students</code>. Spring then calls its own
+        <code>StudentService</code> and JPA repository.
+      </div>
+    </section>
+  </div>
+</main>
